@@ -58,10 +58,6 @@ local function launchChromeApp(appName)
   hs.execute('open -a "' .. appName .. '"')
 end
 
-local function openPath(path)
-  hs.execute('open "' .. path .. '"')
-end
-
 local function openPrivacySecurity()
   local urls = {
     "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension",
@@ -184,6 +180,18 @@ hs.hotkey.bind({"cmd"}, "5", function()
   notify("Codex")
 end)
 
+-- ⌘G ChatGPT
+hs.hotkey.bind({"cmd"}, "g", function()
+  -- 同时覆盖未启动、窗口已关闭和需要切到前台的情况。
+  local output, ok = hs.execute('/usr/bin/open -a "ChatGPT.app" 2>&1')
+  if ok then
+    notify("ChatGPT")
+  else
+    notify("ChatGPT 打开失败")
+    print("ChatGPT: " .. output)
+  end
+end)
+
 -- ⌘I Google Chrome
 hs.hotkey.bind({"cmd"}, "i", function()
   launch("Google Chrome")
@@ -221,10 +229,22 @@ hs.hotkey.bind({"cmd", "shift"}, "f", function()
   notify("Figma")
 end)
 
--- ⌘D 打开下载文件夹
+-- ⌘D 每次创建一个独立的 Finder 下载窗口
 hs.hotkey.bind({"cmd"}, "d", function()
-  openPath(os.getenv("HOME") .. "/Downloads")
-  notify("Downloads")
+  local ok, _, err = hs.osascript.applescript([[
+    set downloadsFolder to path to downloads folder
+    tell application id "com.apple.finder"
+      make new Finder window to downloadsFolder
+      activate
+    end tell
+  ]])
+
+  if ok then
+    notify("Downloads")
+  else
+    notify("下载窗口打开失败")
+    print("Finder AppleScript error: " .. hs.inspect(err))
+  end
 end)
 
 -- ⌥Z 打开系统设置：隐私与安全

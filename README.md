@@ -85,10 +85,11 @@ graph TD
 | `⌘ + 3` | 打开 / 切换 `Telegram Web` |
 | `⌘ + 4` | 打开 / 切换 `LarkSuite` |
 | `⌘ + 5` | 打开 / 切换 `Codex` |
+| `⌘ + G` | 打开 [**ChatGPT**](https://chatgpt.com/) 桌面应用或切到前台。打开失败时显示提示，原因见 [**Hammerspoon**](https://www.hammerspoon.org/) 控制台 |
 | `⌘ + I` | 打开 / 切换 `Google Chrome` |
 | `⌘ + Y` | 打开 / 切换「有道词典」 |
 | `⌘ + ⇧ + F` | 打开 / 切换 [**Figma**](https://www.figma.com/) |
-| `⌘ + D` | 打开 `~/Downloads` 下载文件夹 |
+| `⌘ + D` | 每按一次，在 Finder 中新开一个 `~/Downloads` 窗口 |
 | `⌘ + T` | 打开 `Terminal`；已运行时新建一个终端窗口 |
 | `⌥ + Z` | 打开「系统设置」里的「隐私与安全」 |
 | `⌘ + ⌥ + ⌃ + R` | 重新加载 [**Hammerspoon**](https://www.hammerspoon.org/) 配置 |
@@ -110,7 +111,7 @@ graph TD
 ## 五、<span id="repository-layout">实际目录结构</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 ```text
-🔨JobsConfigHotKeyByHammerspoon/
+【MacOS】🔨JobsConfigHotKeyByHammerspoon/
 ├── README.md / icon.png
 ├── assets/                                # 文档截图
 ├── init.lua                               # 本仓实际注入的热键配置
