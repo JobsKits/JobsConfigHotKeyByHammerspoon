@@ -1,7 +1,7 @@
 #!/bin/zsh
 # 脚本自述：
 # - 脚本名称：【MacOS】💉Hammerspoon配置注入.command
-# - 核心用途：执行“💉Hammerspoon配置注入”对应的本机环境配置任务。
+# - 核心用途：检查 Homebrew 和 Hammerspoon，按需安装或升级。
 # - 影响范围：可能安装、更新或修改当前用户的工具链与配置文件。
 # - 运行提示：运行后会先打印内置自述；终端模式按回车确认后继续，按 Ctrl+C 可取消。
 # ================================== Hammerspoon 安装与配置脚本 ==================================
@@ -809,7 +809,7 @@ jobs_terminal_style_bootstrap "$0" "$@"
 
 
 # ================================== 全局变量 ==================================
-# 仅渲染自述：标题红色加粗，编号正文蓝色常规字重；非彩色终端输出纯文本。
+# 仅渲染自述：标题绿色加粗，正文绿色常规字重；非彩色终端输出纯文本。
 # >>> Jobs Homebrew install choice >>>
 # 输出安装诊断，避免混入返回的命令路径。
 # JOBS_INPUT_CHOICE_STYLE_BEGIN
@@ -1565,9 +1565,7 @@ jobs_brew_install_or_exit() {
 # <<< Jobs Homebrew install choice <<<
 jobs_intro_style() {
   local intro_color=0
-  if [ -t 1 ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] &&
-     [ -z "${NO_COLOR+x}" ] && [ "${PLAIN_OUTPUT:-0}" != 1 ] &&
-     [ "${IS_SOURCETREE_RUNTIME:-0}" != 1 ]; then
+  if [ -t 1 ] && jobs_prompt_color_ready; then
     intro_color=1
   fi
   /usr/bin/awk -v color="$intro_color" -v role="${1:-body}" '
@@ -1581,9 +1579,9 @@ jobs_intro_style() {
       title = (!numbered && (role == "title" || heading))
       if (role == "auto" && !seen && !numbered) title = 1
       if ($0 !~ /^[[:space:]]*[=━─-]+[[:space:]]*$/) seen = 1
-      printf "%s%s%s\n", esc (title ? "[1;31m" : "[0;34m"), $0, esc "[0m"
+      printf "%s%s%s\n", esc (title ? "[1;32m" : "[0;32m"), $0, esc "[0m"
     }
-  ' | jobs_prompt_filter
+  ' | jobs_url_stream
 }
 SCRIPT_PATH="${0:A}"
 SCRIPT_DIR="${SCRIPT_PATH:h}"
@@ -1641,25 +1639,7 @@ wait_for_enter() {
     break
   done
 }
-# ================================== 自述 ==================================
-print_intro() {
-  print -r -- "" | jobs_intro_style body
-  print -r -- "============================================================" | jobs_intro_style title
-  print -r -- "🛠️  Hammerspoon 安装与配置脚本" | jobs_intro_style body
-  print -r -- "------------------------------------------------------------" | jobs_intro_style body
-  print -r -- "将执行以下操作：" | jobs_intro_style title
-  print -r -- "1) 自检 Homebrew：存在则 brew update/upgrade；不存在则安装最新版" | jobs_intro_style body
-  print -r -- "2) 检查 Hammerspoon：已安装则跳过；Homebrew cask 已安装则可选择升级；未安装才安装" | jobs_intro_style body
-  print -r -- "3) 配置 ${HS_INIT_LUA}" | jobs_intro_style body
-  print -r -- "   - 若已存在：备份为 init.lua.bak.<timestamp>" | jobs_intro_style body
-  print -r -- "   - 若不存在：创建目录并新建文件" | jobs_intro_style body
-  print -r -- "   - 内容来源：包装目录上一级 ${LOCAL_INIT_LUA}" | jobs_intro_style body
-  print -r -- "------------------------------------------------------------" | jobs_intro_style body
-  print -r -- "日志文件：${LOG_FILE}" | jobs_intro_style body
-  print -r -- "脚本目录：${SCRIPT_DIR}" | jobs_intro_style body
-  print -r -- "============================================================" | jobs_intro_style title
-  print -r -- "" | jobs_intro_style body
-}
+
 # ================================== Homebrew：环境注入 ==================================
 # 说明：为了让当前脚本能直接用 brew（尤其是 Apple Silicon 默认不在 PATH），需要注入 shellenv
 ensure_brew_in_path() {
@@ -1857,18 +1837,16 @@ post_steps() {
 }
 # 打印脚本内置自述，并按运行入口决定是否等待用户确认。
 show_script_intro_and_wait() {
-  print -r -- '============================== 脚本内置自述 ==============================' | jobs_intro_style title
-  print -r -- '脚本名称：【MacOS】💉Hammerspoon配置注入.command' | jobs_intro_style title
-  print -r -- '核心用途：执行“💉Hammerspoon配置注入”对应的本机环境配置任务。' | jobs_intro_style body
-  print -r -- '影响范围：可能安装、更新或修改当前用户的工具链与配置文件。' | jobs_intro_style body
-  print -r -- '取消方式：确认前按 Ctrl+C 终止，不会继续执行后续业务。' | jobs_intro_style body
-  print -r -- "日志文件：${LOG_FILE}" | jobs_intro_style body
-  print -r -- '============================================================================' | jobs_intro_style title
-  if [[ ! -t 0 ]]; then
-    print -u2 -r -- '当前没有可交互输入，请在终端中重新运行。'
-    return 1
-  fi
-  read -r "?$(jobs_prompt_render "👉 已了解脚本用途与影响，按回车继续；按 Ctrl+C 取消：")" _
+  print -r -- '【MacOS】💉Hammerspoon配置注入' | jobs_intro_style title
+  print -r -- "检查 Homebrew 和 Hammerspoon，按需安装或升级。" | jobs_intro_style body
+  print -r -- "将 ${LOCAL_INIT_LUA} 写到 ${HS_INIT_LUA}，先备份已有文件，再启动或重载应用。" | jobs_intro_style body
+  print -r -- "日志：${LOG_FILE}" | jobs_intro_style body
+  [[ -t 0 ]] || { print -u2 -r -- "请在交互终端确认。"; return 2; }
+  local jobs_intro_answer=''
+  while true; do
+    IFS= read -r "jobs_intro_answer?按回车继续，Ctrl+C 取消：" || return 130
+    [[ -z "$jobs_intro_answer" ]] && break
+  done
 }
 # ================================== 主流程：收口执行入口 ==================================
 # 初始化 Shell 选项和本次运行日志。
@@ -1887,8 +1865,6 @@ run_hammerspoon_step_or_one() {
 main() {
   run_hammerspoon_step_or_one show_script_intro_and_wait # 打印内置自述并等待回车，取消或无交互时停止。
   initialize_script_runtime # 确认后设置运行选项并初始化日志。
-  print_intro # 展示实际源文件、目标文件和依赖处理策略。
-  wait_for_enter "确认：我已了解脚本用途，继续执行？" # 确认具体配置影响后继续。
   check_local_init_lua # 先校验项目根目录配套配置，缺失或不可读时停止安装。
   self_check_brew_optional # 确保 Homebrew 可用，并按选择执行更新。
   install_hammerspoon # 检查应用状态，按需安装或升级。
